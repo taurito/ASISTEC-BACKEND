@@ -49,7 +49,7 @@ export class Activos implements OnInit {
   readonly form = this.fb.group({
     nombre: [
       '',
-      [Validators.required, Validators.maxLength(100)]
+      [Validators.maxLength(100)]
     ],
     modelo: ['', Validators.maxLength(100)],
     serie: ['', Validators.maxLength(100)],
@@ -78,6 +78,10 @@ export class Activos implements OnInit {
 
   get esAdmin(): boolean {
     return this.authService.tieneRol('ADMIN');
+  }
+
+  get esTecnico(): boolean {
+    return this.authService.tieneRol('TECNICO');
   }
 
   get activosFiltrados(): ActivoResponse[] {
@@ -129,21 +133,21 @@ export class Activos implements OnInit {
         this.cdr.markForCheck();
       },
       error: error => {
-      console.error('Error al cargar el inventario:', error);
+        console.error('Error al cargar el inventario:', error);
 
-      this.error =
-        'No se pudieron cargar los activos o sus catálogos. '
-        + 'Comprueba la conexión con el servidor.';
+        this.error =
+          'No se pudieron cargar los activos o sus catálogos. '
+          + 'Comprueba la conexión con el servidor.';
 
-      this.cargando = false;
+        this.cargando = false;
 
-      this.cdr.markForCheck();
-    }
+        this.cdr.markForCheck();
+      }
     });
   }
 
   abrirCrear(): void {
-    if (!this.esAdmin) {
+    if (!this.esAdmin && !this.esTecnico) {
       return;
     }
 
@@ -216,7 +220,13 @@ export class Activos implements OnInit {
   }
 
   guardar(): void {
-    if (!this.esAdmin || this.guardando) {
+    if ((!this.esAdmin && !this.esTecnico) || this.guardando) {
+      return;
+    }
+
+    // La edición está reservada al administrador
+    if (this.editando && (!this.esAdmin || this.idEditando === null)) {
+      this.error = 'No tienes permiso para modificar este activo.';
       return;
     }
 
@@ -239,9 +249,27 @@ export class Activos implements OnInit {
       return;
     }
 
+    const tipoSeleccionado = this.tipos.find(
+      tipo => tipo.id === valor.tipoActivoId
+    );
+
+    const marcaSeleccionada = this.marcas.find(
+      marca => marca.id === valor.marcaId
+    );
+
+    const modelo = valor.modelo?.trim() || null;
+
+    const nombreGenerado = [
+      tipoSeleccionado?.nombre,
+      marcaSeleccionada?.nombre,
+      modelo
+    ]
+      .filter(Boolean)
+      .join(' ');
+
     const request: ActivoRequest = {
-      nombre: valor.nombre?.trim() ?? '',
-      modelo: valor.modelo?.trim() || null,
+      nombre: nombreGenerado,
+      modelo: modelo,
       serie: valor.serie?.trim() || null,
       codigoActivo: valor.codigoActivo?.trim() ?? '',
       tipoActivoId: valor.tipoActivoId,
@@ -252,8 +280,8 @@ export class Activos implements OnInit {
 
     this.guardando = true;
 
-    const operacion = this.editando && this.idEditando !== null
-      ? this.activoService.actualizar(this.idEditando, request)
+    const operacion = this.editando
+      ? this.activoService.actualizar(this.idEditando!, request)
       : this.activoService.crear(request);
 
     operacion.subscribe({
@@ -290,24 +318,24 @@ export class Activos implements OnInit {
   }
 
   cambiarFiltro(event: Event): void {
-  this.filtro = (event.target as HTMLInputElement).value;
-}
+    this.filtro = (event.target as HTMLInputElement).value;
+  }
 
   private cargarListaActivos(): void {
-  this.activoService.listar().subscribe({
-    next: activos => {
-      this.activos = activos;
-      this.cdr.markForCheck();
-    },
+    this.activoService.listar().subscribe({
+      next: activos => {
+        this.activos = activos;
+        this.cdr.markForCheck();
+      },
 
-    error: error => {
-      console.error('Error al actualizar el inventario:', error);
+      error: error => {
+        console.error('Error al actualizar el inventario:', error);
 
-      this.error =
-        'El activo se guardó, pero no se pudo actualizar la lista.';
+        this.error =
+          'El activo se guardó, pero no se pudo actualizar la lista.';
 
-      this.cdr.markForCheck();
-    }
-  });
-}
+        this.cdr.markForCheck();
+      }
+    });
+  }
 }

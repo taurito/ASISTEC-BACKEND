@@ -45,7 +45,7 @@ export class ActivoService {
     const params = new HttpParams().set('termino', termino);
 
     return this.http.get<ActivoResponse[]>(
-      `${this.url}  /buscar`,
+      `${this.url}/buscar`,
       { params }
     );
   }

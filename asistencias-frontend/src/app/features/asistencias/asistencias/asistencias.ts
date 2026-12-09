@@ -132,8 +132,7 @@ export class AsistenciasComponent implements OnInit {
       Validators.required
     ],
     tecnicoId: [
-      null as number | null,
-      Validators.required
+      null
     ],
     tipoAsistenciaId: [
       null as number | null,
@@ -396,10 +395,10 @@ export class AsistenciasComponent implements OnInit {
     const valor = this.crearForm.getRawValue();
 
     if (
-      valor.activoId === null
-      || valor.empleadoId === null
-      || valor.tecnicoId === null
-      || valor.tipoAsistenciaId === null
+      valor.activoId === null ||
+      valor.empleadoId === null ||
+      (this.esAdmin && valor.tecnicoId === null) ||
+      valor.tipoAsistenciaId === null
     ) {
       this.error = 'Completa todos los campos obligatorios.';
       return;
@@ -410,7 +409,7 @@ export class AsistenciasComponent implements OnInit {
         valor.numeroAsistencia?.trim() ?? '',
       activoId: valor.activoId,
       empleadoId: valor.empleadoId,
-      tecnicoId: valor.tecnicoId,
+      tecnicoId: this.esAdmin ? valor.tecnicoId : null,
       tipoAsistenciaId: valor.tipoAsistenciaId,
       problemaReportado:
         valor.problemaReportado?.trim() || null,

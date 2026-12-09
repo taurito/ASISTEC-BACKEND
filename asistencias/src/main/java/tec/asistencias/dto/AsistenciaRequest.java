@@ -22,7 +22,7 @@ public class AsistenciaRequest {
     @NotNull(message = "El empleado es obligatorio")
     private Long empleadoId;
 
-    @NotNull(message = "El técnico es obligatorio")
+
     private Long tecnicoId;
 
     @NotNull(message = "El tipo de asistencia es obligatorio")

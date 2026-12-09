@@ -214,6 +214,8 @@
           </small>
         </div>
 
+        <!-- ADMINISTRADOR: puede seleccionar al técnico responsable -->
+        @if (esAdmin) {
         <div class="field">
           <label for="tecnicoId">Técnico responsable *</label>
 
@@ -246,6 +248,19 @@
           </small>
           }
         </div>
+        }
+
+        <!-- TÉCNICO: asignación automática -->
+        @else if (esTecnico) {
+        <div class="field">
+          <label>Técnico responsable</label>
+
+          <p class="field-hint">
+            La asistencia será asignada automáticamente al técnico
+            que inició sesión.
+          </p>
+        </div>
+        }
 
         <div class="field full-width">
           <label for="problemaReportado">Problema reportado</label>

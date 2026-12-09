@@ -86,6 +86,10 @@ export class EmpleadosComponent implements OnInit {
     return this.authService.tieneRol('ADMIN');
   }
 
+  get esTecnico(): boolean {
+    return this.authService.tieneRol('TECNICO');
+  }
+
   get empleadosFiltrados(): EmpleadoResponse[] {
     const termino = this.filtro.trim().toLowerCase();
 
@@ -146,7 +150,7 @@ export class EmpleadosComponent implements OnInit {
   }
 
   abrirCrear(): void {
-    if (!this.esAdmin) {
+    if (!this.esAdmin && !this.esTecnico) {
       return;
     }
 
@@ -206,7 +210,13 @@ export class EmpleadosComponent implements OnInit {
   }
 
   guardar(): void {
-    if (!this.esAdmin || this.guardando) {
+    if ((!this.esAdmin && !this.esTecnico) || this.guardando) {
+      return;
+    }
+
+    // La edición está reservada al administrador
+    if (this.editando && (!this.esAdmin || this.idEditando === null)) {
+      this.error = 'No tienes permiso para modificar este empleado.';
       return;
     }
 
@@ -226,7 +236,9 @@ export class EmpleadosComponent implements OnInit {
     }
 
     const request: EmpleadoRequest = {
-      codigoEmpleado: valor.codigoEmpleado?.trim() ?? '',
+      codigoEmpleado: this.editando
+        ? valor.codigoEmpleado?.trim() ?? ''
+        : this.generarCodigoEmpleado(),
       nombres: valor.nombres?.trim() ?? '',
       apellidos: valor.apellidos?.trim() ?? '',
       documento: valor.documento?.trim() ?? '',
@@ -241,9 +253,9 @@ export class EmpleadosComponent implements OnInit {
     const operacion =
       this.editando && this.idEditando !== null
         ? this.empleadoService.actualizar(
-            this.idEditando,
-            request
-          )
+          this.idEditando,
+          request
+        )
         : this.empleadoService.crear(request);
 
     operacion.subscribe({
@@ -304,5 +316,14 @@ export class EmpleadosComponent implements OnInit {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  private generarCodigoEmpleado(): string {
+    const fecha = Date.now();
+    const aleatorio = Math.floor(Math.random() * 10000)
+      .toString()
+      .padStart(4, '0');
+
+    return `EMP-${fecha}-${aleatorio}`;
   }
 }

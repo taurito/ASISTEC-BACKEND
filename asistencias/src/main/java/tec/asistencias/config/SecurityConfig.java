@@ -129,6 +129,13 @@ public class SecurityConfig {
                                 "/api/empleados/**"
                         ).hasAnyRole("ADMIN", "TECNICO")
 
+                        //ADMINISTRADORES Y TÉCNICOS PUEDEN REGISTRAR EMPLEADOS
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/empleados",
+                                "/api/empleados/**"
+                        ).hasAnyRole("ADMIN", "TECNICO")
+
                         // CONSULTA DE ACTIVOS, ASISTENCIAS,
                         // ASIGNACIONES E HISTORIALES
                         .requestMatchers(
@@ -149,6 +156,13 @@ public class SecurityConfig {
                                 "TECNICO",
                                 "CONSULTA"
                         )
+
+                        // ADNIMISTRADORES Y TECNICOS PUEDEN REGISTRAR ACTIVOS
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/activos",
+                                "/api/activos/**"
+                        ).hasAnyRole("ADMIN, TECNICO")
 
                         // ADMINISTRADORES Y TÉCNICOS PUEDEN CREAR ASISTENCIAS
                         .requestMatchers(

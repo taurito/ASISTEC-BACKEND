@@ -1,6 +1,7 @@
 package tec.asistencias.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tec.asistencias.dto.AsistenciaRequest;
@@ -77,7 +78,7 @@ public class AsistenciaService {
     }
 
     @Transactional
-    public AsistenciaResponse guardar(AsistenciaRequest request) {
+    public AsistenciaResponse guardar(AsistenciaRequest request, Jwt jwt) {
         Activo activo = activoRepository.findById(request.getActivoId())
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
@@ -101,16 +102,53 @@ public class AsistenciaService {
             );
         }
 
-        Empleado tecnico = empleadoRepository.findById(
-                        request.getTecnicoId()
-                )
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "No existe el técnico con ID: "
-                                        + request.getTecnicoId()
-                        )
+        // Obtener los roles del usuario autenticado
+        List<String> roles = jwt.getClaimAsStringList("roles");
+
+        boolean esAdmin = roles != null && roles.contains("ROLE_ADMIN");
+
+        boolean esTecnico = roles != null && roles.contains("ROLE_TECNICO");
+
+        Empleado tecnico;
+
+        //ADMIN selecciona manualmente al tecnico
+        if(esAdmin){
+            if(request.getTecnicoId() == null){
+                throw new BusinessException(
+                        "Debe seleccionar un tecnico responsable."
                 );
+            }
+
+            tecnico = empleadoRepository.findById(request.getTecnicoId())
+                    .orElseThrow(() ->
+                            new RuntimeException("No existe el tecnico con ID:"+ request.getTecnicoId())
+                            );
+        }
+
+        // TECNICO se asigna automaticamente
+        else if(esTecnico){
+            Long empleadoId = obtenerEmpleadoIdDelToken(jwt);
+
+            tecnico = empleadoRepository.findById(empleadoId)
+                    .orElseThrow(()->
+                            new RuntimeException("No existe el empleado asociado al usuario tecnico.")
+                            );
+        }else{
+            throw new BusinessException(
+                    "El usuario no tiene permisos para registrar asistencias."
+            );
+        }
+
+        // Verificar que el tecnico este activo
+        if(!Boolean.TRUE.equals(tecnico.getActivo())){
+            throw new RuntimeException(
+                    "El técnico responsable no se encuentra activo."
+            );
+        }
+
+        //Verificar que tenga un un usuario con rol TECNICO
         validarTecnico(tecnico.getId());
+
         TipoAsistencia tipoAsistencia =
                 tipoAsistenciaRepository.findById(
                                 request.getTipoAsistenciaId()
@@ -481,5 +519,24 @@ public class AsistenciaService {
                 )
 
                 .build();
+    }
+
+    private Long obtenerEmpleadoIdDelToken(Jwt jwt){
+        Object empleadoId = jwt.getClaim("eid");
+
+        if (empleadoId instanceof Number numero){
+            return numero.longValue();
+        }
+
+        if (empleadoId instanceof  String texto){
+            try {
+                return Long.parseLong(texto);
+            }catch (NumberFormatException ignored){
+                // Se informa el error de debajo
+            }
+        }
+        throw  new BusinessException(
+                "el usuario tecnico no tiene un empleado asociado en el sistema"
+        );
     }
 }

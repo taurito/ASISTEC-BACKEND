@@ -8,7 +8,7 @@
       </p>
     </div>
 
-    @if (esAdmin) {
+    @if (esAdmin || esTecnico) {
     <button class="primary-button" (click)="abrirCrear()">
       + Registrar activo
     </button>
@@ -42,15 +42,6 @@
 
     <form [formGroup]="form" (ngSubmit)="guardar()">
       <div class="form-grid">
-        <div class="field">
-          <label for="nombre">Nombre del activo *</label>
-          <input id="nombre" formControlName="nombre" placeholder="CPU Oficina 01" />
-
-          @if (form.controls.nombre.touched &&
-          form.controls.nombre.hasError('required')) {
-          <small>El nombre es obligatorio.</small>
-          }
-        </div>
 
         <div class="field">
           <label for="codigoActivo">Código de activo *</label>

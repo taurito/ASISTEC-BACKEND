@@ -2,7 +2,7 @@ export interface AsistenciaRequest {
   numeroAsistencia: string;
   activoId: number;
   empleadoId: number;
-  tecnicoId: number;
+  tecnicoId: number | null;
   tipoAsistenciaId: number;
   problemaReportado: string | null;
   diagnostico: string | null;
